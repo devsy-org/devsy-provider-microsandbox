@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.1](https://github.com/devsy-org/devsy-provider-microsandbox/compare/v1.3.0...v1.3.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **deps:** use runtime SDK v1.7.0 ([c37e664](https://github.com/devsy-org/devsy-provider-microsandbox/commit/c37e6641f3c2f398fdf2f216701235ffe2a58036))
+
 ## [1.3.0](https://github.com/devsy-org/devsy-provider-microsandbox/compare/v1.2.0...v1.3.0) (2026-11-21)
 
 
