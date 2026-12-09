@@ -51,7 +51,7 @@ on the host; workspaces still run in MicroSandbox microVMs. Compose is not suppo
 
 ## Provider diagnostics
 
-The provider uses the SDK logger for startup diagnostics on stderr and keeps stdout for the plugin protocol. `DEVSY_LOG_LEVEL` selects `error`, `warn`, `info`, `debug`, or `trace`. `DEVSY_LOG_FORMAT` selects `json`, `text`, `plain`, `logfmt`, or `auto`. Startup defaults to JSON at `info`. Invalid settings generate a warning and fall back to the default for that setting. Startup configuration errors are available through the provider RPC.
+The provider uses the SDK logger for startup diagnostics on stderr and keeps stdout for the plugin protocol. `DEVSY_LOG_LEVEL` selects `error`, `warn`, `info`, `debug`, or `trace`. When `DEVSY_LOG_LEVEL` is unset or empty, `DEVSY_DEBUG=true` selects `debug`. `DEVSY_LOG_FORMAT` selects `json`, `text`, `plain`, `logfmt`, or `auto`. Startup defaults to JSON at `info`. Invalid settings generate a warning and fall back to the default for that setting. Startup configuration errors are available through the provider RPC.
 
 ## Local development
 
