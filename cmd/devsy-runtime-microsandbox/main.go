@@ -3,6 +3,7 @@ package main
 
 import (
 	"fmt"
+	"log/slog"
 	"os"
 
 	"github.com/devsy-org/devsy-provider-microsandbox/internal/config"
@@ -17,6 +18,11 @@ import (
 var version = "dev"
 
 const runtimeUsage = "usage: devsy-runtime-microsandbox --version|serve|runtime-check"
+
+const (
+	logLevelEnv = "DEVSY_LOG_LEVEL"
+	debugEnv    = "DEVSY_DEBUG"
+)
 
 func main() { os.Exit(run(os.Args[1:])) }
 
@@ -51,13 +57,23 @@ func serve() int {
 }
 
 func startupDriver() (runtimev1.RuntimeDriverServer, error) {
-	logger := sdklog.NewPluginLogger("microsandbox")
+	logger := startupLogger()
 	logger.Info("starting MicroSandbox provider")
 	driver, err := newDriver()
 	if err != nil {
 		logger.Error("MicroSandbox provider initialization failed; see the RPC error for details")
 	}
 	return driver, err
+}
+
+// startupLogger keeps DEVSY_DEBUG=true, which Core still sends, as a fallback when
+// DEVSY_LOG_LEVEL is unset or empty. The SDK logger reads the level only from the
+// environment, so the fallback sets DEVSY_LOG_LEVEL the way Core does for debug.
+func startupLogger() *slog.Logger {
+	if os.Getenv(logLevelEnv) == "" && os.Getenv(debugEnv) == "true" {
+		_ = os.Setenv(logLevelEnv, "debug")
+	}
+	return sdklog.NewPluginLogger("microsandbox")
 }
 
 func newDriver() (runtimev1.RuntimeDriverServer, error) {

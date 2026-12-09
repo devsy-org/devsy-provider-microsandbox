@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -30,6 +31,10 @@ var executable string
 
 const (
 	errorLevel = "error"
+	infoLevel  = "info"
+	warnLevel  = "warn"
+	debugOn    = "true"
+	unsetEnv   = "<unset>"
 )
 
 func TestMain(m *testing.M) {
@@ -126,6 +131,30 @@ func (s *entrypointSuite) TestStartupLogging() {
 			}
 			var extra any
 			s.ErrorIs(decoder.Decode(&extra), io.EOF)
+		})
+	}
+}
+
+func (s *entrypointSuite) TestStartupLoggerDebugFallback() {
+	for _, tc := range []struct {
+		name, level, debug  string
+		wantDebug, wantInfo bool
+	}{
+		{"debug without level", unsetEnv, debugOn, true, true},
+		{"debug with empty level", "", debugOn, true, true},
+		{"info level wins over debug", infoLevel, debugOn, false, true},
+		{"warn level wins over debug", warnLevel, debugOn, false, false},
+		{"non-true debug ignored", unsetEnv, "1", false, true},
+		{"both unset", unsetEnv, unsetEnv, false, true},
+	} {
+		s.Run(tc.name, func() {
+			setOrUnsetEnv(s.T(), logLevelEnv, tc.level)
+			setOrUnsetEnv(s.T(), debugEnv, tc.debug)
+			s.T().Setenv("DEVSY_LOG_FORMAT", "json")
+			logger := startupLogger()
+			ctx := context.Background()
+			s.Equal(tc.wantDebug, logger.Enabled(ctx, slog.LevelDebug))
+			s.Equal(tc.wantInfo, logger.Enabled(ctx, slog.LevelInfo))
 		})
 	}
 }
@@ -364,4 +393,15 @@ func startupFixtureCommand(t *testing.T) *exec.Cmd {
 		t.Fatal(err)
 	}
 	return &exec.Cmd{Path: executable, Args: []string{executable}}
+}
+
+// setOrUnsetEnv calls t.Setenv first so the original value is restored afterwards.
+func setOrUnsetEnv(t *testing.T, key, value string) {
+	t.Helper()
+	t.Setenv(key, value)
+	if value == unsetEnv {
+		if err := os.Unsetenv(key); err != nil {
+			t.Fatal(err)
+		}
+	}
 }
