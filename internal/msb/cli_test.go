@@ -294,6 +294,36 @@ func (s *clientSuite) TestCreateResolvesSymlinkedBindSources() {
 	s.Equal(link, mounts[0].Source, "caller mounts must not be modified")
 }
 
+func (s *clientSuite) TestCreateMountsFileBindSourcesAsFiles() {
+	root := s.T().TempDir()
+	file := filepath.Join(root, "config")
+	s.Require().NoError(os.WriteFile(file, []byte("[core]\n"), 0o600))
+	resolvedFile, err := filepath.EvalSymlinks(file)
+	s.Require().NoError(err)
+	resolvedRoot, err := filepath.EvalSymlinks(root)
+	s.Require().NoError(err)
+	mounts := []Mount{
+		{Source: file, Target: "/workspaces/proj/.git/config", ReadOnly: true},
+		{Source: root, Target: "/workspaces/proj"},
+	}
+	s.T().Setenv("DEVSY_MSB_TEST_MODE", "exists")
+	s.Require().NoError(s.client.Create(
+		context.Background(), wsName, Spec{Image: testImg, Mounts: mounts},
+	))
+	args := s.args()
+	s.True(
+		hasFlagValue(args, "--mount-file", resolvedFile+":/workspaces/proj/.git/config:ro"),
+		"%v",
+		args,
+	)
+	s.True(hasFlagValue(args, "--mount-dir", resolvedRoot+":/workspaces/proj"), "%v", args)
+	s.False(
+		hasFlagValue(args, "--mount-dir", resolvedFile+":/workspaces/proj/.git/config:ro"),
+		"%v",
+		args,
+	)
+}
+
 func (s *clientSuite) TestCreateWithoutEnvOmitsRuntimeConf() {
 	s.Require().NoError(s.client.Create(context.Background(), wsName, Spec{Image: testImg}))
 	s.NotContains(s.args(), flagRuntime)
