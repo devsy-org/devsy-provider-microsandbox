@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -64,24 +65,49 @@ func mountOptions(m Mount) []string {
 
 // resolveHostMounts returns mounts whose bind sources have symlinks resolved,
 // because msb rejects a host path that goes through one (for example /tmp on
-// macOS). A source that does not exist is kept so msb reports it. Guest paths
-// are never touched. The input slice is not modified.
+// macOS). A resolved source that is a regular file is marked File, because
+// msb accepts only directories for --mount-dir. A source that does not exist
+// is kept as a directory mount so msb reports it. Guest paths are never
+// touched. The input slice is not modified.
 func resolveHostMounts(mounts []Mount) ([]Mount, error) {
 	resolved := slices.Clone(mounts)
 	for i, m := range resolved {
 		if m.Source == "" || m.Tmpfs || m.Volume != "" {
 			continue
 		}
-		path, err := filepath.EvalSymlinks(m.Source)
-		switch {
-		case err == nil:
-			resolved[i].Source = path
-		case errors.Is(err, fs.ErrNotExist):
-		default:
-			return nil, fmt.Errorf("resolve bind mount host path %q: %w", m.Source, err)
+		source, file, err := resolveBindSource(m.Source)
+		if err != nil {
+			return nil, err
 		}
+		resolved[i].Source = source
+		resolved[i].File = file
 	}
 	return resolved, nil
+}
+
+// resolveBindSource returns the symlink-resolved source and whether it is a
+// regular file. A source that does not exist is returned unchanged.
+func resolveBindSource(source string) (string, bool, error) {
+	path, err := filepath.EvalSymlinks(source)
+	if errors.Is(err, fs.ErrNotExist) {
+		return source, false, nil
+	}
+	if err != nil {
+		return "", false, fmt.Errorf("resolve bind mount host path %q: %w", source, err)
+	}
+	info, err := os.Stat(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return source, false, nil
+	}
+	if err != nil {
+		// The *fs.PathError names the resolved path, which the caller's
+		// redaction set does not hold yet. Keep only the cause.
+		if pathErr, ok := errors.AsType[*fs.PathError](err); ok {
+			err = pathErr.Err
+		}
+		return "", false, fmt.Errorf("stat bind mount host path %q: %w", source, err)
+	}
+	return path, info.Mode().IsRegular(), nil
 }
 
 func bindMountSpec(m Mount) string {
