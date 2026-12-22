@@ -36,6 +36,9 @@ type Mount struct {
 	Tmpfs    bool
 	ReadOnly bool
 	Policy   MountPolicy
+	// File marks a bind mount whose host source is a regular file. Client.Create
+	// sets it after resolving the source; mountArgs then uses --mount-file.
+	File bool
 }
 
 // Info is the inspect result needed by runtime lifecycle operations.
