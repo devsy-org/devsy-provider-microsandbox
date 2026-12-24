@@ -57,34 +57,7 @@ The provider uses the SDK logger for startup diagnostics on stderr and keeps std
 
 ## Local development
 
-Use existing matching runtime/firmware with absolute paths:
-
-```sh
-export MSB_PATH=/absolute/path/to/msb
-export MSB_LIBKRUNFW_PATH=/absolute/path/to/libkrunfw
-unset DEVSY_HOME
-mise install
-mise run build:provider:dev
-devsy provider add --use=false --name microsandbox-local "$PWD/dist/local/provider.yaml"
-devsy provider init microsandbox-local
-devsy workspace up /absolute/path/to/project --provider microsandbox-local --id local-test --ide none
-devsy workspace ssh local-test --start-services=false --command 'uname -sm'
-devsy workspace delete local-test --force
-```
-
-The host-only task builds for macOS arm64 or Linux amd64/arm64, keeps pinned executables, and isolates its runtime home in `dist/m`. Use short checkout paths for Unix sockets. It does not download runtimes or remove old builds. Rebuild, then refresh:
-
-```sh
-mise run build:provider:dev
-devsy provider set-source --use=false microsandbox-local "$PWD/dist/local/provider.yaml"
-devsy provider init microsandbox-local
-```
-
-Devsy older than v1.27.0 loses runtime paths with `--disable-daemon`.
-
-Real VM tests need Hypervisor.framework or KVM and are not run on hosted CI. Run the conformance command in [AGENTS.md](https://github.com/devsy-org/providers/blob/main/microsandbox/AGENTS.md#real-vm-tests) locally before a release and when the runtime changes.
-
-Creation errors redact request environment, label and bind source values, including devcontainer metadata and short values; SDK errors pass through unchanged. Provider generated user and workspace mount labels stay readable unless the same value also appears in a request environment variable or label.
+The source moved to devsy-org/providers. See [Local development](https://github.com/devsy-org/providers/blob/main/microsandbox/README.md#local-development) there.
 
 ## License
 
