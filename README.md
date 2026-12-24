@@ -18,7 +18,7 @@ Empty/whitespace-only `MSB_PATH` and `MSB_LIBKRUNFW_PATH` use runtime discovery;
 
 Platforms: linux amd64/arm64, darwin arm64, windows amd64.
 
-See [website documentation](https://devsy.sh/docs/managing-providers/microsandbox) and [contributor guidance](AGENTS.md).
+See [website documentation](https://devsy.sh/docs/managing-providers/microsandbox) and [contributor guidance](https://github.com/devsy-org/providers/blob/main/microsandbox/AGENTS.md).
 
 ## Podman image builds
 
@@ -82,7 +82,7 @@ devsy provider init microsandbox-local
 
 Devsy older than v1.27.0 loses runtime paths with `--disable-daemon`.
 
-Real VM tests need Hypervisor.framework or KVM and are not run on hosted CI. Run the conformance command in [AGENTS.md](AGENTS.md#real-vm-tests) locally before a release and when the runtime changes.
+Real VM tests need Hypervisor.framework or KVM and are not run on hosted CI. Run the conformance command in [AGENTS.md](https://github.com/devsy-org/providers/blob/main/microsandbox/AGENTS.md#real-vm-tests) locally before a release and when the runtime changes.
 
 Creation errors redact request environment, label and bind source values, including devcontainer metadata and short values; SDK errors pass through unchanged. Provider generated user and workspace mount labels stay readable unless the same value also appears in a request environment variable or label.
 
